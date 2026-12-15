@@ -1,0 +1,724 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Révision BTS SIO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="Application de révision pour le BTS SIO option SLAM : cartes mémoire à répétition espacée, QCM corrigés et fiches de synthèse pour chaque épreuve (culture générale, anglais, maths, CEJM, cybersécurité, mathématiques approfondies, développement). La progression est gardée dans le navigateur. Ressemble à une appli de flashcards type Anki.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+[hidden]{display:none !important}
+/* Concept : un cahier de révision d'étudiant en informatique. Bleu encre sur gris froid, une couleur de repère par épreuve, étiquettes en chasse fixe. */
+:root{
+  --bg:#edf0f6; --surface:#ffffff; --surface2:#f5f7fb; --ink:#121a2b; --muted:#566178; --line:#d7ddea;
+  --accent:#2d49d6; --accent-ink:#ffffff; --accent-soft:#e3e8fc;
+  --good:#17784f; --good-bg:#dcf2e8; --bad:#b4372a; --bad-bg:#fbe2de; --warn:#8a5a00; --warn-bg:#fdf0d2;
+  --tag-l:40%; --shadow:0 1px 2px rgba(18,26,43,.06),0 8px 24px rgba(18,26,43,.05);
+  --fd:'Space Grotesk','Segoe UI',system-ui,sans-serif; --fb:'Inter','Segoe UI',system-ui,sans-serif; --fm:'IBM Plex Mono',ui-monospace,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d121b; --surface:#151c29; --surface2:#1a2333; --ink:#e8edf7; --muted:#9ba8bf; --line:#2a3548;
+  --accent:#93a6ff; --accent-ink:#0d121b; --accent-soft:#222c4d;
+  --good:#62d6a3; --good-bg:#12362a; --bad:#ff9183; --bad-bg:#3a1c18; --warn:#f0c15a; --warn-bg:#3a2e12;
+  --tag-l:68%; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d121b; --surface:#151c29; --surface2:#1a2333; --ink:#e8edf7; --muted:#9ba8bf; --line:#2a3548;
+  --accent:#93a6ff; --accent-ink:#0d121b; --accent-soft:#222c4d;
+  --good:#62d6a3; --good-bg:#12362a; --bad:#ff9183; --bad-bg:#3a1c18; --warn:#f0c15a; --warn-bg:#3a2e12;
+  --tag-l:68%; --shadow:0 1px 2px rgba(0,0,0,.4); color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--fb);padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:880px;margin:0 auto;padding-block:18px 56px}
+h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding-bottom:14px}
+.brand{font:700 20px/1 var(--fd);display:flex;align-items:baseline;gap:8px}
+.brand small{font:500 11px var(--fm);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+nav{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px}
+nav button{border:0;background:none;padding:7px 14px;border-radius:7px;font-weight:500;color:var(--muted)}
+nav button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.label{font:500 11px/1 var(--fm);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 14px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08)}
+.btn.small{padding:5px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.dot{width:10px;height:10px;border-radius:50%;background:hsl(var(--h,215) 62% var(--tag-l));flex:none}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--fm);letter-spacing:.05em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:hsl(var(--h,215) 60% 50% / .14);color:hsl(var(--h,215) 55% var(--tag-l))}
+/* accueil */
+.today{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:1px;background:var(--line);overflow:hidden}
+.today>div{background:var(--surface);padding:16px 18px;min-width:0}
+.today .big{font:700 34px/1.1 var(--fd);font-variant-numeric:tabular-nums;margin-top:6px}
+.today .go{display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.rows{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:10px 18px;align-items:center;padding:14px 16px}
+.row .name{display:flex;gap:10px;align-items:flex-start;min-width:0}
+.row .name b{font:600 16px/1.25 var(--fd);display:block}
+.row .name span{font-size:13px;color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:hsl(var(--h,215) 60% var(--tag-l));width:0}
+.meta{font:500 12px var(--fm);color:var(--muted);display:flex;gap:12px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+/* cartes */
+.setup{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;padding:16px 18px}
+.field{display:flex;flex-direction:column;gap:6px}
+select,input[type=search]{font:inherit;color:var(--ink);background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:200px;max-width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:var(--surface2);padding:8px 12px;font-weight:500;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.prog{display:flex;align-items:center;gap:12px;margin:18px 0 10px}
+.prog .bar{flex:1;margin:0}
+.card{padding:26px 24px;min-height:260px;display:flex;flex-direction:column;gap:16px}
+.card .q{font:600 clamp(20px,4.4vw,26px)/1.3 var(--fd);text-wrap:balance}
+.card .tags{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ans{background:var(--accent-soft);border-radius:10px;padding:14px 16px;white-space:pre-line;font-size:16px}
+.card .push{margin-top:auto;display:flex;gap:10px;flex-wrap:wrap}
+.card .push .btn{flex:1;min-width:140px;padding:11px 14px}
+.btn.ok{background:var(--good-bg);border-color:var(--good);color:var(--good)}
+.btn.ko{background:var(--bad-bg);border-color:var(--bad);color:var(--bad)}
+.kb{font:400 12px var(--fm);color:var(--muted);margin-top:10px}
+.end{padding:28px 24px;text-align:left;display:flex;flex-direction:column;gap:14px}
+.end .score{font:700 48px/1 var(--fd);font-variant-numeric:tabular-nums}
+.empty{padding:26px 24px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+/* qcm */
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:11px 14px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{font:500 12px var(--fm);color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 7px;flex:none}
+.opt.right{background:var(--good-bg);border-color:var(--good)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.expl{border-left:3px solid var(--accent);padding:6px 12px;color:var(--ink);background:var(--surface2);border-radius:0 8px 8px 0}
+.miss{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+.miss p{margin:4px 0}
+/* fiches */
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:6px 12px;font:500 13px var(--fm)}
+.pill[aria-pressed="true"]{background:hsl(var(--h,215) 60% 50% / .16);border-color:hsl(var(--h,215) 60% var(--tag-l));color:hsl(var(--h,215) 55% var(--tag-l))}
+.topic{margin-top:20px}
+.topic h3{font-size:15px;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.fl{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.fl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:6px 18px;padding:11px 14px;border-top:1px solid var(--line)}
+.fl>div:first-child{border-top:0}
+.fl dt{font-weight:600;margin:0}
+.fl dd{margin:0;white-space:pre-line}
+.mark{background:var(--warn-bg);color:inherit;border-radius:3px;padding:0 2px}
+.foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+@media (max-width:720px){
+  .today{grid-template-columns:1fr 1fr}
+  .today .go{grid-column:1/-1}
+  .today>div:last-child{grid-column:1/-1}
+  .row{grid-template-columns:1fr}
+  .acts{justify-content:flex-start}
+  .fl>div{grid-template-columns:1fr}
+  nav button{padding:7px 10px}
+}
+@media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
+</style>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Révision BTS SIO <small>SLAM · session 2027</small></div>
+    <nav id="nav" aria-label="Navigation principale"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script>
+const DATA = [
+{
+ id:'E1', nom:'Culture générale et expression', court:'E1', info:'Écrit 3 h · coef 2', hue:215,
+ cards:[
+ ['Épreuve','E1 : durée, coefficient, structure ?',`3 h, coefficient 2.\nQuestions sur un corpus (/10) + essai au choix (/10).\nThème : « Le vrai du faux ».`],
+ ['Épreuve','Gestion du temps conseillée ?',`≈ 1 h 20 pour les questions · ≈ 1 h 30 pour l’essai · 10 min de relecture.`],
+ ['Méthode','Questions sur le corpus : introduction et conclusion obligatoires ?',`Non. On organise par idées, on confronte les documents, on reformule et on interprète avec nuance. Citations courtes et commentées.`],
+ ['Méthode','Étapes de l’essai ?',`Définir les termes → problématiser → plan en 2 ou 3 parties, avec des références du corpus et personnelles. Avis nuancé.`],
+ ['Méthode','Structure d’un paragraphe d’essai ?',`Argument → Exemple → Explication.`],
+ ['Méthode','Qu’est-ce qu’un plan dialectique ?',`Oui / mais / à quelles conditions.`],
+ ['Notions','Erreur ≠ mensonge ?',`Erreur : involontaire. Mensonge : volontaire, on veut tromper.`],
+ ['Notions','Fiction ≠ mensonge ?',`La fiction est déclarée (pacte avec le lecteur) ; le mensonge est caché.`],
+ ['Notions','Désinformation ≠ mésinformation ?',`Désinformation : fausse information diffusée volontairement. Mésinformation : fausse information diffusée sans intention de nuire.`],
+ ['Notions','Trompe-l’œil, simulacre, contrefaçon ?',`Trompe-l’œil : image qui imite le réel jusqu’à tromper l’œil. Simulacre : apparence sans réalité. Contrefaçon : copie frauduleuse d’un original.`],
+ ['Les trois axes','Les trois axes du thème « Le vrai du faux » ?',`1. Le faux qui trompe (infox, propagande, IA, biais)\n2. Le faux qui révèle (fiction, théâtre, art, illusion consentie)\n3. Le faux qui imite (copie, contrefaçon, authenticité)`],
+ ['Les trois axes','Idée de dépassement qui marche souvent ?',`Le problème n’est pas le faux, mais le contrat : un faux déclaré (fiction, art, jeu) peut éclairer ; un faux caché (infox, contrefaçon) trompe et détruit la confiance.`],
+ ['Références','Platon, l’allégorie de la caverne ?',`Des prisonniers prennent des ombres pour le réel. La libération est douloureuse et le philosophe qui revient est incompris.`],
+ ['Références','Descartes ?',`Le doute méthodique : refuser ce qui n’est pas certain pour atteindre une vérité solide.`],
+ ['Références','Orwell, 1984 ?',`Le pouvoir réécrit le vrai (propagande, révision du passé).`],
+ ['Références','Aragon, Le Mentir-vrai ?',`Inventer (fiction) pour atteindre une vérité.`],
+ ['Références','Magritte, La Trahison des images ?',`« Ceci n’est pas une pipe » : l’image n’est pas la chose.`],
+ ['Références','Molière, Tartuffe ?',`La fiction démasque l’hypocrite.`],
+ ['Références','The Truman Show ? Rashōmon ?',`Truman Show : vivre dans un monde fabriqué.\nRashōmon : un même événement raconté de façons contradictoires, des vérités qui se contredisent.`],
+ ['Références','Walter Benjamin ? Van Meegeren ?',`Benjamin : la reproduction fait perdre l'« aura » de l’original.\nVan Meegeren : faussaire de Vermeer, dont les faux ont trompé les experts.`],
+ ['Références','Zeuxis (Pline l’Ancien) ? Coleridge ?',`Zeuxis : des raisins peints si bien que les oiseaux viennent les picorer (plaisir de l’illusion, mimésis d’Aristote).\nColeridge : la « suspension volontaire de l’incrédulité » du lecteur.`],
+ ['Faux dans l’art','Valeur esthétique ≠ valeur d’authenticité ?',`Esthétique : qualité formelle de l’objet, indépendante de son origine. Authenticité : preuve que l’objet vient de la main de l’artiste (« aura »). Une copie peut être admirable et ne rien valoir.`],
+ ['Faux dans l’art','Copiste, pasticheur, faussaire, plagiaire ?',`Copiste : reproduit sans prétendre créer (légal). Pasticheur : imite un style en l’avouant. Faussaire : fait passer sa création pour authentique (illégal). Plagiaire : s’approprie l’œuvre d’un autre sans le dire.`],
+ ['Vérité et science','Que montrent Rembrandt, Kerangal, Klein, Huneman ?',`Rembrandt (La Leçon d’anatomie, 1632) : science fondée sur l’expérience.\nKerangal (Réparer les vivants) : la science redéfinit la mort.\nKlein : la science ne tranche pas nos convictions.\nHuneman : la vérité scientifique repose sur des méthodes collectives (vérification, débat entre pairs).`],
+ ['Analyse d’image','Analyser une image : les 4 temps ?',`1. Identifier (auteur, date, support, source)\n2. Décrire sans interpréter\n3. Interpréter chaque choix de l’auteur\n4. Conclure : quel message, quelle intention ?`],
+ ['Analyse d’image','Angle de vue : plongée et contre-plongée ?',`Plongée : le spectateur domine, sujet dévalorisé. Contre-plongée : le spectateur est dominé, sujet noble ou puissant. Frontale : regard objectif.`],
+ ['Analyse d’image','Échelle des plans, du plus large au plus serré ?',`Ensemble → général → américain → moyen → rapproché → gros plan → très gros plan.`],
+ ['Expressions','« Village Potemkine » ? « Le roi est nu » ?',`Village Potemkine : décor trompeur qui cache la réalité.\n« Le roi est nu » : dire la vérité que personne n’ose dire.`]
+ ],
+ qcm:[
+ ['Combien de points vaut l’essai à l’épreuve E1 ?',['5','10','12','20'],1,`L’épreuve vaut 20 points : 10 pour les questions sur le corpus, 10 pour l’essai.`],
+ ['Quelle structure donner à un paragraphe d’essai ?',['Définition – Exemple – Conclusion','Argument – Exemple – Explication','Thèse – Antithèse – Synthèse','Citation – Résumé – Avis'],1,`Argument, Exemple, Explication : c’est le schéma attendu pour chaque paragraphe.`],
+ ['Que montre l’allégorie de la caverne de Platon ?',['Que la science est infaillible','Qu’on peut prendre des ombres pour le réel','Que l’art est inutile','Que la copie vaut l’original'],1,`Les prisonniers ne voient que des ombres et croient qu’elles sont la réalité.`],
+ ['Quelle différence entre un faux déclaré et un faux caché ?',['Aucune','Le faux déclaré (fiction, art) peut éclairer, le faux caché (infox) trompe','Le faux caché est toujours légal','Le faux déclaré est un mensonge'],1,`C’est l’idée de dépassement : le « contrat » avec le lecteur change tout.`],
+ ['Une image prise en plongée a souvent pour effet de…',['valoriser le sujet','dévaloriser le sujet, le spectateur domine','créer un effet de netteté','montrer un détail'],1,`En plongée on regarde d’en haut : le sujet semble écrasé ou dévalorisé.`],
+ ['Quel mot désigne celui qui fait passer sa création pour authentique ?',['Copiste','Pasticheur','Faussaire','Critique'],2,`Le faussaire trompe pour faire croire à l’authenticité, ce qui est illégal.`],
+ ['Que veut dire Aragon par « mentir-vrai » ?',['Mentir pour s’enrichir','Inventer pour atteindre une vérité','Raconter des faits réels','Tromper volontairement'],1,`La fiction invente, mais pour dévoiler une vérité.`],
+ ['Dans une copie de 3 h, combien de temps consacrer environ à l’essai ?',['30 min','1 h 30','2 h 30','3 h'],1,`Environ 1 h 20 pour les questions, 1 h 30 pour l’essai et 10 min de relecture.`]
+ ]
+},
+{
+ id:'E2', nom:'Anglais (écrit)', court:'E2', info:'Écrit 2 h · coef 1', hue:170,
+ cards:[
+ ['Épreuve','E2 écrit : durée et forme ?',`2 h, deux exercices de même poids (environ 1 h chacun) : un compte rendu en français et un courriel (ou texte) en anglais. Dictionnaire unilingue autorisé.`],
+ ['Compte rendu','Étapes du compte rendu en français ?',`Titre et source → lecture globale → une idée par paragraphe → plan → rédaction → relecture.`],
+ ['Compte rendu','Règles du compte rendu ?',`Reformuler, ne pas traduire. Aucune opinion, aucune invention. Début : « Ce document, extrait de…, traite de… ».`],
+ ['Courriel','Structure d’un courriel professionnel ?',`Subject → Dear… → I am writing to… → détails → demande → I look forward to hearing from you → Kind regards.`],
+ ['Courriel','Formule de politesse finale ?',`Dear Sir or Madam → Yours faithfully.\nDear Ms X → Yours sincerely.`],
+ ['Phrases clés','Suite à notre conversation… ?',`Further to our conversation, …`],
+ ['Phrases clés','Je vous serais reconnaissant de… ?',`I would be grateful if you could…`],
+ ['Phrases clés','Veuillez trouver ci-joint… ?',`Please find attached…`],
+ ['Phrases clés','Nous rencontrons actuellement un problème avec… ?',`We are currently experiencing a problem with…`],
+ ['Phrases clés','Nous nous excusons pour la gêne occasionnée ? N’hésitez pas à me contacter ?',`We apologise for any inconvenience.\nPlease do not hesitate to contact me.`],
+ ['Rapport d’incident','Plan d’un rapport d’incident ?',`Date – Description – Impact – Cause – Actions taken – Recommendations.\nPrétérit pour les faits, present perfect pour l’état actuel, passif, should pour conseiller.`],
+ ['Grammaire','Past simple ou present perfect ?',`Date passée précisée → past simple (We installed it last Monday).\nSince / for + action qui dure → present perfect (The server has been down for two hours).`],
+ ['Grammaire','Former le passif ?',`be + participe passé : The data was stolen. The patch has been installed.`],
+ ['Grammaire','Les trois conditionnels ?',`If + présent → will. If + prétérit → would. If + past perfect → would have + participe passé.`],
+ ['Grammaire','Constructions pièges : look forward to, suggest, allow ?',`look forward to + -ing · suggest + -ing · allow someone to + base verbale.`],
+ ['Grammaire','Noms indénombrables ?',`Pas de pluriel ni de « a » : information, software, advice, equipment, feedback.`],
+ ['Connecteurs','Moreover, however, although, despite ?',`Moreover : de plus · however : cependant · although : bien que (+ sujet + verbe) · despite : malgré (+ nom ou -ing).`],
+ ['Connecteurs','Due to, therefore, as a result, in order to ?',`Due to : à cause de · therefore : donc · as a result : en conséquence · in order to : afin de.`],
+ ['Connecteurs','For instance, finally, to sum up ?',`For instance : par exemple · finally : enfin · to sum up : pour résumer.`],
+ ['Faux amis','Actually, currently, eventually ?',`Actually = en réalité · currently = actuellement · eventually = finalement.`],
+ ['Faux amis','Library, sensible, delay, to attend ?',`Library = bibliothèque · sensible = raisonnable · delay = retard · to attend = assister à.`],
+ ['Vocabulaire','Faille, menace, correctif, panne ?',`Breach / flaw (faille) · threat (menace) · patch (correctif) · outage (panne).`],
+ ['Vocabulaire','Sauvegarde, vie privée, conformité, échéance ?',`Backup · privacy · compliance · deadline.`],
+ ['Vocabulaire','Devis, facture, fournisseur, exigence ?',`Quote · invoice · provider · requirement.`],
+ ['Vocabulaire','Verbes : déployer, restaurer, empêcher, fuiter, voler ?',`To deploy · to restore · to prevent · to leak · to steal.`],
+ ['Vocabulaire','Logiciel malveillant, hameçonnage, rançongiciel, chiffrement ?',`Malware · phishing · ransomware · encryption.`]
+ ],
+ qcm:[
+ ['« Actually » signifie…',['actuellement','en réalité','finalement','autrefois'],1,`Faux ami classique : actually = en réalité. Actuellement se dit currently.`],
+ ['Quelle formule de fin après « Dear Sir or Madam » ?',['Yours sincerely','Yours faithfully','Best regards only','See you'],1,`Dear Sir or Madam → Yours faithfully. Dear Ms X → Yours sincerely.`],
+ ['Complète : « I look forward to ___ from you. »',['hear','hearing','heard','be hearing'],1,`Look forward to est suivi d’un nom ou d’un verbe en -ing.`],
+ ['Quelle phrase est correcte ?',['We need more informations.','We need more information.','We need an information.','We need informations.'],1,`Information est indénombrable : pas de pluriel.`],
+ ['Complète : « We ___ the update last Monday. »',['have installed','installed','install','are installing'],1,`Date passée précisée (last Monday) → past simple.`],
+ ['Quelles rubriques trouve-t-on dans un rapport d’incident ?',['Pros and cons','Impact, Cause, Actions taken','Introduction, Thesis, Conclusion','Dear, Subject, Regards'],1,`Date – Description – Impact – Cause – Actions taken – Recommendations.`],
+ ['« Despite » est suivi de…',['sujet + verbe conjugué','un nom ou un verbe en -ing','l’infinitif avec to','un adverbe'],1,`Despite the delay / Despite being late. Avec sujet + verbe, on utilise although.`],
+ ['« Delay » se traduit par…',['délai de livraison seulement','retard','décalage horaire','livraison'],1,`Delay = retard. Le délai (durée prévue) se dit deadline ou time limit.`]
+ ]
+}
+,
+{
+ id:'E3', nom:'Mathématiques pour l’informatique', court:'E3', info:'CCF · coef 3', hue:35,
+ cards:[
+ ['Épreuve','E3 : forme de l\'épreuve ?',`CCF, coefficient 3. Écrit de 55 min (coef 2, tout sauf l’algorithmique) + pratique orale d’algorithmique (coef 1 : 1 h de préparation, 20 min d’oral).`],
+ ['Numération','Décimal → binaire (ou autre base) ?',`Divisions successives par la base ; les restes se lisent de bas en haut.`],
+ ['Numération','Partie décimale → autre base ?',`Multiplications successives par la base ; les parties entières se lisent de haut en bas.`],
+ ['Numération','Hexadécimal : lien avec le binaire ?',`1 chiffre hexa = 4 bits. A = 10, B = 11, … F = 15. Avec n bits on code 2ⁿ valeurs.`],
+ ['Arithmétique','Division euclidienne ?',`a = b × q + r avec 0 ≤ r < b.`],
+ ['Arithmétique','Tester qu\'un nombre est premier ?',`Tester la divisibilité par les nombres premiers jusqu’à √a. 1 n’est pas premier.`],
+ ['Arithmétique','Nombre de diviseurs d\'un entier ?',`Décomposer N = pᵅ qᵝ … ; le nombre de diviseurs est (α+1)(β+1)…`],
+ ['Arithmétique','Algorithme d\'Euclide ? PGCD × PPCM ?',`PGCD = dernier reste non nul des divisions successives. PGCD(a,b) × PPCM(a,b) = a × b.`],
+ ['Arithmétique','Congruences : ce qu\'on peut faire ?',`a ≡ b [n] ⇔ a − b est multiple de n. On peut additionner, soustraire, multiplier, élever à une puissance. Jamais diviser. Pour une grande puissance, chercher a^k ≡ 1.`],
+ ['Matrices','Produit de matrices : dimensions ?',`(n ; p) × (p ; q) = (n ; q). On multiplie ligne × colonne. A×B ≠ B×A en général ; A×I = A.`],
+ ['Matrices','Résoudre AX = B ?',`X = A⁻¹B (et non B A⁻¹).`],
+ ['Matrices','Inverse d\'une matrice 2×2 ?',`det = ad − bc ; inverse = (1/det) × (d, −b ; −c, a). Si det = 0, pas d’inverse.`],
+ ['Boole','Règles à connaître ?',`1 + 1 = 1 ; a + ā = 1 ; a·ā = 0 ; a + ab = a ; a + ā·b = a + b (consensus). Priorité : NON, ET, OU.`],
+ ['Boole','Lois de De Morgan ?',`non(a·b) = ā + b̄ ; non(a + b) = ā · b̄.`],
+ ['Boole','Tableau de Karnaugh : règles ?',`Ordre de lecture bc, bc̄, b̄c̄, b̄c (un seul bit change). Groupes de 1, 2, 4, 8 cases ; les bords se touchent (cylindre) ; on prend les groupes les plus grands.`],
+ ['Boole','NON-ET (↑) et NON-OU (↓) ?',`a↑b = non(a·b). Chacun suffit à tout exprimer : ā = a↑a ; a+b = (a↑a)↑(b↑b) ; a·b = (a↑b)↑(a↑b). Non associatifs.`],
+ ['Ensembles','Cardinaux : réunion, produit, parties ?',`card(A∪B) = card A + card B − card(A∩B) · card(A×B) = card A × card B · un ensemble à n éléments a 2ⁿ parties.`],
+ ['Ensembles','Relation d\'équivalence ? d\'ordre ?',`Équivalence = réflexive + symétrique + transitive. Ordre = réflexive + antisymétrique + transitive (total si deux éléments sont toujours comparables, sinon partiel).`],
+ ['Ensembles','Injective, surjective, bijective ?',`Injective : au plus un antécédent. Surjective : au moins un. Bijective : exactement un (injective et surjective).`],
+ ['Prédicats','Négation de ∀ et ∃ ? de P ⇒ Q ?',`non(∀x P) = ∃x non P · non(∃x P) = ∀x non P · non(P ⇒ Q) = P et non Q. Contraposée : non Q ⇒ non P (équivalente).`],
+ ['Prédicats','Prouver ou réfuter ∀ et ∃ ?',`∀ est faux dès qu’on a un contre-exemple. ∃ est vrai dès qu’on a un exemple.`],
+ ['Graphes','Lire une matrice d\'adjacence ?',`Ligne = départ (successeurs), colonne = arrivée (prédécesseurs), diagonale = boucles.`],
+ ['Graphes','Mⁿ et puissance booléenne ?',`Mⁿ donne le nombre de chemins de longueur n. La puissance booléenne M[n] donne seulement l’existence d’un chemin.`],
+ ['Graphes','Fermeture transitive et circuits ?',`Fermeture : M ⊕ M[2] ⊕ … ⊕ M[k]. Un 1 sur la diagonale de la fermeture signale un circuit. Si Mⁿ ≠ 0 (n sommets), il y a un circuit.`],
+ ['Graphes','Niveaux d\'un graphe sans circuit ?',`Niveau 0 = sommets sans prédécesseur ; on les raye et on recommence.`],
+ ['Ordonnancement','Date au plus tôt, au plus tard ?',`Au plus tôt (→) = max (tôt + durée) des prédécesseurs. Au plus tard (←) = min (tard des successeurs) − durée. Pour la tâche finale, on part de la durée du projet.`],
+ ['Ordonnancement','Marges et chemin critique ?',`Marge totale = tard − tôt. Marge libre = min(tôt des successeurs) − (tôt + durée). Chemin critique = tâches à marge totale nulle ; sa longueur est la durée du projet.`],
+ ['Python','Opérateurs et pièges de base ?',`// quotient · % reste · ** puissance · == égalité. range(a, b) va de a à b−1. Indices à partir de 0. input() renvoie du texte.`],
+ ['Python','Créer un tableau n × p ?',`[[0 for j in range(p)] for i in range(n)]. Piège : [[0]*p]*n partage les lignes.`],
+ ['Python','À savoir écrire ?',`Somme, minimum, recherche, dichotomie, tri par sélection, PGCD, primalité, conversion en binaire. Oral : entrées/sorties → algorithme propre → code fonction par fonction → tests (normal, limite, connu).`]
+ ],
+ qcm:[
+ ['Que vaut 1011 en binaire, en décimal ?',['9','10','11','13'],2,`8 + 0 + 2 + 1 = 11.`],
+ ['Que vaut 2F en hexadécimal, en décimal ?',['42','45','47','57'],2,`2 × 16 + 15 = 47.`],
+ ['Combien de valeurs peut-on coder sur 5 bits ?',['10','25','32','64'],2,`2⁵ = 32 valeurs, de 0 à 31.`],
+ ['Quel est le PGCD de 84 et 36 ?',['6','12','18','36'],1,`84 = 2×36 + 12 ; 36 = 3×12 + 0. Le dernier reste non nul est 12.`],
+ ['Quelle est la taille de (2 × 3) × (3 × 4) ?',['2 × 3','3 × 3','2 × 4','4 × 2'],2,`(n ; p) × (p ; q) = (n ; q), donc (2 ; 4).`],
+ ['Que vaut a + ā·b ?',['a','b','a + b','a·b'],2,`Règle du consensus : a + ā·b = a + b.`],
+ ['Quel est le cardinal de A × B si A a 3 éléments et B en a 4 ?',['7','12','81','64'],1,`card(A×B) = 3 × 4 = 12.`],
+ ['Quelle est la négation de « pour tout x, P(x) » ?',['pour tout x, non P(x)','il existe x tel que non P(x)','il existe x tel que P(x)','aucune de ces réponses'],1,`non(∀x P) = ∃x non P : un seul contre-exemple suffit.`],
+ ['Pour la date au plus tard d\'une tâche, on prend…',['le maximum des dates au plus tard des suivantes','le minimum des dates au plus tard des suivantes, moins la durée','la somme des durées','la marge libre'],1,`Au plus tard = min (tard des suivantes) − durée. Piège classique : prendre le maximum.`],
+ ['Le coefficient (i ; j) de M³ représente…',['l\'existence d\'un arc','le nombre de chemins de longueur 3 de i à j','la longueur du plus court chemin','le nombre de sommets'],1,`Mⁿ compte les chemins de longueur n ; seule la puissance booléenne indique l’existence.`]
+ ]
+},
+{
+ id:'E4', nom:'Culture économique, juridique et managériale', court:'E4', info:'Écrit 4 h · coef 3', hue:12,
+ cards:[
+ ['Méthode','Démarche pour l\'épreuve E4 ?',`4 h, coefficient 3. Questions de cours : Définir – Appliquer – Conclure. Cas de droit : faits qualifiés, problème, règle, application, solution (majeure / mineure / conclusion).`],
+ ['Thème 1','Agents économiques ?',`Entreprises (produire), ménages (consommer, épargner), administrations (services non marchands, redistribution), banques (financer), associations, reste du monde.`],
+ ['Thème 1','Les trois marchés ? Défaillances ?',`Biens et services ; travail (le salarié offre) ; financier. Défaillances : barrières à l’entrée, asymétrie d’information, externalités.`],
+ ['Thème 1','Conditions de validité du contrat (art. 1128) ?',`Consentement (sans erreur, dol ni violence), capacité, contenu licite et certain. Sinon : nullité.`],
+ ['Thème 1','Sanctions de l\'inexécution (art. 1217) ?',`Exception d’inexécution, exécution forcée, réduction du prix, résolution, dommages et intérêts.`],
+ ['Thème 1','Parties prenantes, finalités ?',`Freeman : parties prenantes primaires (contrat direct) et secondaires. Finalités : économique, sociale, sociétale.`],
+ ['Thème 1','Efficacité ≠ efficience ? Tableau de bord prospectif ?',`Efficacité : atteindre l’objectif. Efficience : au meilleur coût. Kaplan et Norton : finance, clients, processus, apprentissage.`],
+ ['Thème 2','Les 3 fonctions de l\'État ? Carré de Kaldor ?',`Musgrave : allocation, redistribution, régulation. Kaldor : croissance, plein-emploi, prix stables, équilibre extérieur.`],
+ ['Thème 2','Types de politiques économiques ?',`Conjoncturelle (court terme) / structurelle (long terme) ; offre / demande ; budgétaire / monétaire (BCE).`],
+ ['Thème 2','Critères de l\'UE ?',`Déficit < 3 % du PIB ; dette < 60 % du PIB.`],
+ ['Thème 2','Atteinte au marché ou à un concurrent ?',`Au marché : entente (L.420-1), abus de position dominante (L.420-2). À un concurrent : concurrence déloyale (art. 1240) : dénigrement, imitation, parasitisme, désorganisation.`],
+ ['Thème 2','Durées de protection PI ?',`Brevet 20 ans · marque 10 ans renouvelable · droit d’auteur 70 ans après la mort. Logiciel : droit d’auteur ; le salarié cède les droits patrimoniaux à l’employeur.`],
+ ['Thème 2','PESTEL et innovation ?',`PESTEL : Politique, Économique, Socioculturel, Technologique, Écologique, Légal → opportunités et menaces. Innovation : produit, procédé, commercialisation, organisation.`],
+ ['Thème 3','Valeur ajoutée, coûts, productivité ?',`VA = CA − CI · CT = CF + CV · coût unitaire = CT / Q · productivité = production / facteur.`],
+ ['Thème 3','Formes juridiques ?',`EI (patrimoines séparés depuis 2022) · EURL, SASU, SARL, SAS, SA (responsabilité limitée aux apports ; SA : capital 37 000 €) · ESS : associations, fondations, coopératives, mutuelles.`],
+ ['Thème 3','Styles de management (Likert) ?',`Autoritaire exploiteur, paternaliste, consultatif, participatif.`],
+ ['Thème 3','Mécanismes de coordination (Mintzberg) ?',`Ajustement mutuel, supervision directe, standardisation des procédés, des résultats, des qualifications, des normes.`],
+ ['Thème 3','Conditions de la responsabilité civile ?',`Fait générateur + dommage + lien de causalité. Civile = réparer ; pénale = punir.`],
+ ['Thème 3','Responsabilité contractuelle / extracontractuelle ?',`Contractuelle (1231-1) : obligation de résultat ou de moyens ; force majeure. Extracontractuelle : fait personnel (1240-1241), autrui et choses (1242), animaux (1243), produits défectueux (1245).`],
+ ['Thème 3','FRNG, BFR, trésorerie ?',`FRNG = ressources stables − actif immobilisé · BFR = stocks + créances − dettes d’exploitation · Trésorerie = FRNG − BFR.`],
+ ['Thème 3','Modes de financement ?',`Long terme : autofinancement, capital, emprunt, obligations, crédit-bail. Court terme : découvert, affacturage, mobilisation de créances.`],
+ ['Thème 4','Principes du RGPD ?',`Finalité, minimisation, exactitude, durée limitée, sécurité, transparence, responsabilité. 6 bases légales.`],
+ ['Thème 4','Droits des personnes, violation, sanction ?',`Accès, rectification, effacement, limitation, portabilité, opposition. Violation : notification CNIL sous 72 h. Amende : 20 M€ ou 4 % du CA mondial.`],
+ ['Thème 4','Preuve électronique ?',`Articles 1366 et 1367 : identification de l’auteur + intégrité. eIDAS : signature simple, avancée, qualifiée.`],
+ ['Thème 4','E-commerce : double clic, rétractation ?',`Double clic pour valider la commande ; rétractation de 14 jours (L.221-18), sauf biens personnalisés (L.221-28, 3°).`],
+ ['Thème 4','Le système d\'information ?',`3 dimensions : technique, humaine, organisationnelle. 4 rôles : collecter, stocker, traiter, diffuser. Outils : PGI, CRM.`],
+ ['Thème 5','Taux d\'activité, taux de chômage ?',`Taux d’activité = actifs / population 15-64 ans. Taux de chômage = chômeurs / actifs × 100. Politique active (employabilité) / passive (indemnisation).`],
+ ['Thème 5','Le contrat de travail ?',`Travail + rémunération + subordination. CDI = norme ; CDD = motif précis et écrit.`],
+ ['Thème 5','Clause de non-concurrence ?',`Valable si intérêt légitime, limitée dans le temps et l’espace, tient compte de l’emploi, avec contrepartie financière.`],
+ ['Thème 5','Modes de rupture du contrat ?',`Démission, licenciement (cause réelle et sérieuse), rupture conventionnelle (délai de rétractation de 15 jours, homologation).`],
+ ['Thème 5','Représentation et santé au travail ?',`CSE dès 11 salariés. Obligation de sécurité de l’employeur (L.4121-1). Motivation : Maslow, Herzberg, McGregor.`],
+ ['Thème 6','SWOT ?',`Externe (PESTEL, 5 forces) → opportunités et menaces. Interne (ressources, chaîne de valeur) → forces et faiblesses.`],
+ ['Thème 6','Les 5 forces de Porter ?',`Concurrents, nouveaux entrants, produits de substitution, clients, fournisseurs.`],
+ ['Thème 6','Stratégies globales, de domaine, de croissance ?',`Globales : spécialisation, diversification, intégration, externalisation, internationalisation. De domaine : coûts, différenciation, focalisation. Croissance : interne, externe, conjointe.`],
+ ['Auteurs','Associer auteur et notion ?',`Schumpeter : entrepreneur innovateur · Freeman : parties prenantes · Drucker : finalités · Kaldor : carré magique · Musgrave : 3 fonctions de l’État · Porter : chaîne de valeur, 5 forces · Penrose : ressources de la firme · Likert : styles · Mintzberg : structures · Kaplan et Norton : tableau de bord prospectif.`]
+ ],
+ qcm:[
+ ['Quel est le délai légal de rétractation pour un achat à distance ?',['7 jours','14 jours','30 jours','Il n\'y en a pas'],1,`14 jours (art. L.221-18 du Code de la consommation).`],
+ ['Un T-shirt personnalisé acheté en ligne peut-il être rendu dans les 14 jours ?',['Oui, toujours','Non, c\'est un bien personnalisé exclu du droit de rétractation','Oui s\'il est trop petit','Seulement avec accord du juge'],1,`Art. L.221-28, 3° : les biens confectionnés selon les spécifications du consommateur sont exclus.`],
+ ['Quel délai pour notifier une violation de données à la CNIL ?',['24 h','72 h','7 jours','30 jours'],1,`72 heures après en avoir pris connaissance.`],
+ ['Quelle est l\'amende maximale du RGPD ?',['1 M€','4 M€','20 M€ ou 4 % du CA mondial','100 000 €'],2,`Le plafond est de 20 M€ ou 4 % du chiffre d’affaires mondial, le montant le plus élevé.`],
+ ['FRNG = …',['stocks + créances − dettes','ressources stables − actif immobilisé','FRNG − BFR','CA − CI'],1,`FRNG = ressources stables − actif immobilisé. La trésorerie, elle, vaut FRNG − BFR.`],
+ ['Quels sont les trois éléments de la responsabilité civile ?',['Faute, intention, peine','Fait générateur, dommage, lien de causalité','Contrat, prix, délai','Dol, erreur, violence'],1,`La victime doit prouver ces trois éléments.`],
+ ['Quels sont les trois critères du contrat de travail ?',['Durée, lieu, horaire','Travail, rémunération, subordination','CDI, salaire, ancienneté','Diplôme, poste, période d\'essai'],1,`Le lien de subordination distingue le salarié du prestataire indépendant.`],
+ ['Quel est le critère européen de déficit public ?',['1 % du PIB','3 % du PIB','5 % du PIB','60 % du PIB'],1,`Déficit < 3 % et dette < 60 % du PIB.`],
+ ['À partir de quel effectif un CSE est-il mis en place ?',['5 salariés','11 salariés','50 salariés','250 salariés'],1,`Le CSE est obligatoire à partir de 11 salariés (avec des attributions renforcées dès 50).`],
+ ['Quelle est la durée de protection d\'une marque ?',['5 ans','10 ans renouvelables','20 ans','70 ans'],1,`10 ans, renouvelables indéfiniment. Le brevet : 20 ans.`]
+ ]
+}
+,
+{
+ id:'E7', nom:'Cybersécurité des services informatiques', court:'E7', info:'Écrit 4 h · coef 4', hue:265,
+ cards:[
+ ['Méthode','Pour chaque faille, que rédiger ?',`Nom de la faille → exploitation sur ce code → risque (DICP) → contre-mesure. Épreuve écrite de 4 h, coefficient 4.`],
+ ['Fondamentaux','DICP ?',`Disponibilité, Intégrité, Confidentialité, Preuve.`],
+ ['Fondamentaux','Définition du risque et traitements ?',`Risque = menace qui exploite une vulnérabilité ; gravité × vraisemblance. Traiter : réduire, transférer, éviter ou accepter.`],
+ ['Fondamentaux','Principes de conception ?',`Moindre privilège, défense en profondeur, sécurité dès la conception et par défaut.`],
+ ['Fondamentaux','Sigles de gouvernance ?',`PSSI (politique), charte, PCA / PRA (continuité / reprise), RPO / RTO (perte de données / durée d’interruption admises), ISO 27001, EBIOS RM (analyse de risques).`],
+ ['Fondamentaux','Organismes à connaître ?',`ANSSI, CERT-FR, CNIL, Cybermalveillance.gouv.fr, OFAC.`],
+ ['RGPD','Qu\'est-ce qu\'une donnée personnelle ?',`Toute information sur une personne identifiée ou identifiable. Pseudonymisée = encore personnelle ; anonymisée = non.`],
+ ['RGPD','Principes et bases légales ?',`Licéité, finalité, minimisation, exactitude, durée limitée, sécurité, responsabilité. Bases : consentement, contrat, obligation légale, intérêts vitaux, mission publique, intérêt légitime.`],
+ ['RGPD','Droits des personnes ?',`Accès, rectification, effacement, limitation, portabilité, opposition, information.`],
+ ['RGPD','Obligations de l\'organisme ?',`Registre des traitements (art. 30), sous-traitant (art. 28), sécurité (art. 32), AIPD, DPO.`],
+ ['RGPD','Violation de données : délais et amende ?',`CNIL sous 72 h ; personnes concernées si risque élevé. Amende jusqu’à 20 M€ ou 4 % du CA mondial.`],
+ ['Droit','Articles du Code pénal sur le piratage ?',`323-1 accès frauduleux · 323-2 entrave au fonctionnement · 323-3 atteinte aux données. La tentative est punie.`],
+ ['Droit','Preuve électronique ? E-mail anti-usurpation ?',`Écrit électronique (1366) : auteur identifié + intégrité. Signature (1367), eIDAS. Domaine : SPF, DKIM, DMARC.`],
+ ['Droit','Test d\'intrusion (pentest) ?',`Autorisation écrite obligatoire avant tout test.`],
+ ['Cryptographie','Confidentialité de gros volumes ?',`AES (chiffrement symétrique, une seule clé).`],
+ ['Cryptographie','Envoyer un message confidentiel à B ?',`On chiffre avec la clé publique de B ; B déchiffre avec sa clé privée.`],
+ ['Cryptographie','Signature de A ?',`A signe avec sa clé privée ; on vérifie avec sa clé publique.`],
+ ['Cryptographie','Intégrité et mots de passe ?',`Intégrité : SHA-256 (64 caractères hexa). Mots de passe : bcrypt ou Argon2id + sel. MD5 (32) et SHA-1 (40) sont obsolètes.`],
+ ['Cryptographie','Identité d\'un site, canal web, Base64 ?',`Certificat signé par une autorité de certification. Canal : TLS 1.2/1.3, HSTS. Base64 = encodage, pas une protection.`],
+ ['Authentification','Identifier, authentifier, autoriser ?',`Trois étapes distinctes. MFA = 2 familles de facteurs (connaissance, possession, inhérence). En PHP : password_hash(), password_verify(), session_regenerate_id(true).`],
+ ['Authentification','Attributs de cookie de session ?',`Secure, HttpOnly, SameSite. Le contrôle d’accès se fait côté serveur, à chaque requête, avec refus par défaut.`],
+ ['Vulnérabilités','Injection SQL : parade ?',`Requête préparée + moindre privilège sur le compte de base de données.\n$req = $pdo->prepare("SELECT * FROM t WHERE id = :id");`],
+ ['Vulnérabilités','XSS : parade ?',`Échapper la sortie (htmlspecialchars), CSP, cookie HttpOnly.`],
+ ['Vulnérabilités','CSRF : parade ?',`Jeton anti-CSRF + SameSite + ne jamais modifier des données avec GET.`],
+ ['Vulnérabilités','IDOR : parade ?',`Vérifier côté serveur que l’utilisateur est propriétaire de la ressource demandée.`],
+ ['Vulnérabilités','Injection de commande, XXE, traversée de répertoires ?',`Commande : éviter le shell, liste blanche. XXE : désactiver DTD et entités externes. Traversée (../) : liste blanche de chemins.`],
+ ['Vulnérabilités','Upload, force brute, composants vulnérables ?',`Upload : contrôle du type, renommage, pas d’exécution. Force brute : limiter les essais + MFA. Composants : inventaire, audit, mises à jour.`],
+ ['Développement','Développement sécurisé ?',`Valider côté serveur (liste blanche), échapper à la sortie. Pas de secret dans le code ou Git ; secret exposé → le révoquer. Revue de code, SAST, DAST. Docker : non root, image à jour.`],
+ ['Base de données','Droits SQL ?',`LOGIN (serveur) / USER (base). GRANT, REVOKE, DENY ; WITH GRANT OPTION ; rôles ; vues et procédures pour limiter l’accès.`],
+ ['Base de données','Sauvegardes ?',`Complète, différentielle, incrémentale. Règle 3-2-1. Toujours tester la restauration. Transactions : ACID.`],
+ ['Réseau','Ports usuels ?',`SSH 22 · FTP 21 · SMTP 25 · DNS 53 · HTTP 80 · HTTPS 443 · MSSQL 1433 · MySQL 3306 · RDP 3389.`],
+ ['Réseau','Protections réseau ?',`Pare-feu, DMZ, VLAN, VPN, WAF, IDS/IPS. chmod 640 = rw- r-- ---.`],
+ ['Incident','Les étapes de gestion d\'un incident ?',`Détecter → Alerter → Contenir (garder les preuves) → Éradiquer → Restaurer → Notifier → Retour d’expérience.`],
+ ['Logs','Reconnaître une attaque dans les journaux ?',`' OR 1=1 ou UNION → injection SQL · <script> → XSS · ../ → traversée · rafale d’échecs → force brute · rafale de 404 → fuzzing · identifiants incrémentés → IDOR.`],
+ ['Pièges','Deux pièges à éviter ?',`HTTPS ne protège ni de l’injection SQL ni du XSS. Un contrôle JavaScript seul ne protège rien (il se contourne).`]
+ ],
+ qcm:[
+ ['Que signifie le « P » de DICP ?',['Performance','Preuve','Protection','Prévention'],1,`Disponibilité, Intégrité, Confidentialité, Preuve.`],
+ ['Quelle est la meilleure parade contre l\'injection SQL ?',['Un pare-feu','Les requêtes préparées','HTTPS','Un contrôle JavaScript'],1,`Les requêtes préparées séparent le code SQL des données.`],
+ ['Pour envoyer un message confidentiel à B, on chiffre avec…',['la clé privée de B','la clé publique de B','la clé privée de A','la clé publique de A'],1,`Seul B, avec sa clé privée, peut déchiffrer.`],
+ ['Pour signer un message, A utilise…',['sa clé publique','sa clé privée','la clé publique de B','un certificat uniquement'],1,`On signe avec la clé privée ; chacun vérifie avec la clé publique de A.`],
+ ['Quel est le bon réflexe pour stocker un mot de passe ?',['Le chiffrer en AES','Le hacher avec bcrypt ou Argon2id et un sel','L\'encoder en Base64','Le stocker en clair dans un champ protégé'],1,`Un mot de passe se hache (fonction lente + sel), il ne se chiffre pas.`],
+ ['Quel est le délai de notification d\'une violation de données à la CNIL ?',['24 h','72 h','7 jours','1 mois'],1,`72 heures, et les personnes concernées si le risque est élevé.`],
+ ['Quel mécanisme protège contre le CSRF ?',['htmlspecialchars','Un jeton anti-CSRF','Une requête préparée','Un hachage SHA-256'],1,`Le jeton prouve que la requête vient bien du formulaire du site.`],
+ ['Dans les logs, des « ../ » répétés dans une URL indiquent…',['une injection SQL','une traversée de répertoires','du XSS','du fuzzing de ports'],1,`../ permet de remonter l’arborescence : traversée de répertoires.`],
+ ['Quelle est la première étape d\'un test d\'intrusion ?',['Lancer l\'outil','Obtenir une autorisation écrite','Corriger les failles','Informer la presse'],1,`Sans autorisation écrite, l’accès est une infraction (art. 323-1).`],
+ ['Un secret (clé d\'API) a été publié sur Git. Que faire en priorité ?',['Supprimer le fichier','Le révoquer et en générer un nouveau','Passer le dépôt en privé','Ne rien faire'],1,`Il reste dans l’historique : seul le révoquer règle le problème.`]
+ ]
+},
+{
+ id:'EF2', nom:'Mathématiques approfondies', court:'EF2', info:'Facultatif · écrit 2 h', hue:95,
+ cards:[
+ ['Épreuve','EF2 : durée, notation ?',`Écrit de 2 h, calculatrice autorisée, 2 ou 3 exercices. Seuls les points au-dessus de 10 comptent.`],
+ ['Suites','Suite arithmétique : terme et somme ?',`uₙ = u₀ + n r. S = nombre de termes × (premier + dernier) / 2.`],
+ ['Suites','Suite géométrique : terme et somme ?',`uₙ = u₀ qⁿ. S = premier × (1 − q^N) / (1 − q).`],
+ ['Suites','Limite de qⁿ ?',`0 < q < 1 : qⁿ → 0 ; q > 1 : qⁿ → +∞.`],
+ ['Suites','Suite uₙ₊₁ = a uₙ + b ?',`Point fixe L = aL + b. vₙ = uₙ − L est géométrique de raison a.`],
+ ['Suites','Chercher un seuil ?',`Résoudre qⁿ > S/u₀ avec ln : n > ln(S/u₀)/ln q. Si 0 < q < 1, ln q < 0 et le sens de l’inégalité change. Prendre le plus petit entier.`],
+ ['Dérivées','Dérivées usuelles ?',`(xⁿ)′ = n xⁿ⁻¹ · (1/x)′ = −1/x² · (eᵘ)′ = u′ eᵘ · (ln u)′ = u′/u.`],
+ ['Dérivées','Dérivée d\'un produit, d\'un quotient ?',`(uv)′ = u′v + uv′ · (u/v)′ = (u′v − uv′)/v².`],
+ ['Dérivées','Équation de la tangente en a ?',`y = f′(a)(x − a) + f(a).`],
+ ['Dérivées','Théorème des valeurs intermédiaires ?',`Si f est continue et strictement monotone sur [a ; b] et que k est entre f(a) et f(b), l’équation f(x) = k a une solution unique.`],
+ ['Dérivées','Croissances comparées ?',`eˣ l’emporte sur les puissances ; les puissances l’emportent sur ln.`],
+ ['Intégrales','Calcul d\'une intégrale ?',`∫ de a à b de f = F(b) − F(a), où F est une primitive.`],
+ ['Intégrales','Primitives usuelles ?',`xⁿ → xⁿ⁺¹/(n+1) · 1/x → ln x · e^(ax) → e^(ax)/a · u′eᵘ → eᵘ · u′/u → ln u.`],
+ ['Intégrales','Valeur moyenne ?',`(1 / (b − a)) × ∫ de a à b de f.`],
+ ['Statistiques','Droite de régression ?',`a = Σ(x − x̄)(y − ȳ) / Σ(x − x̄)² ; b = ȳ − a x̄. Elle passe par le point moyen G(x̄ ; ȳ).`],
+ ['Statistiques','Ajustement exponentiel ?',`Poser z = ln y, faire la régression de z en x (z = ax + b), puis y = e^(ax + b). |r| proche de 1 : bon ajustement. Corrélation ≠ causalité.`],
+ ['Probabilités','Probabilité conditionnelle, indépendance ?',`P_A(B) = P(A ∩ B) / P(A). Indépendance : P(A ∩ B) = P(A) P(B).`],
+ ['Probabilités','Probabilités totales ?',`P(B) = P(A) P_A(B) + P(Ā) P_Ā(B) : somme des chemins de l’arbre qui mènent à B.`],
+ ['Probabilités','Espérance et variance après transformation ?',`E(aX + b) = a E(X) + b · V(aX + b) = a² V(X).`],
+ ['Lois','Loi binomiale B(n ; p) ?',`P(X = k) = C(n, k) pᵏ (1 − p)ⁿ⁻ᵏ · E = np · V = np(1 − p). « Au moins k » = 1 − P(X ≤ k − 1).`],
+ ['Lois','Loi de Poisson ?',`P(X = k) = e^(−λ) λᵏ / k! · E = V = λ. B(n ; p) ≈ Poisson(np) si n grand et p petit.`],
+ ['Lois','Loi exponentielle ?',`P(X ≤ t) = 1 − e^(−λt) · E = 1/λ · V = 1/λ².`],
+ ['Lois','Loi uniforme sur [a ; b] ?',`P(c ≤ X ≤ d) = (d − c)/(b − a) · E = (a + b)/2 · V = (b − a)²/12.`],
+ ['Lois','Loi normale N(μ ; σ) ?',`Centrer-réduire : Z = (X − μ)/σ. ±1σ ≈ 68,3 % · ±2σ ≈ 95,4 % · ±3σ ≈ 99,7 %. Somme indépendante : σ = √(σ₁² + σ₂²).`],
+ ['Lois','Approximer une binomiale par une normale ?',`μ = np et σ = √(np(1 − p)) (n grand). Suivre la méthode demandée par l’énoncé pour la correction de continuité.`]
+ ],
+ qcm:[
+ ['Pour une suite géométrique de raison q > 1, qⁿ tend vers…',['0','1','+∞','−∞'],2,`Si q > 1, qⁿ → +∞. Si 0 < q < 1, qⁿ → 0.`],
+ ['Quelle est la dérivée de ln(2x + 1) ?',['1/(2x + 1)','2/(2x + 1)','2x + 1','ln 2'],1,`(ln u)′ = u′/u avec u = 2x + 1, donc 2/(2x + 1).`],
+ ['Une primitive de 1/x sur ]0 ; +∞[ est…',['x²/2','ln x','−1/x²','eˣ'],1,`(ln x)′ = 1/x.`],
+ ['Pour X qui suit B(10 ; 0,1), E(X) vaut…',['0,1','1','10','0,9'],1,`E(X) = n p = 10 × 0,1 = 1.`],
+ ['Une durée de vie suit une loi exponentielle de paramètre λ = 0,2. Sa moyenne est…',['0,2','2','5','20'],2,`E = 1/λ = 1/0,2 = 5.`],
+ ['Dans un ajustement exponentiel, on fait la régression de…',['y en x','ln y en x','y en ln x','ln y en ln x'],1,`On pose z = ln y et on ajuste z = a x + b ; puis y = e^(ax + b).`],
+ ['Une suite géométrique de raison 1,05 correspond à…',['une baisse de 5 %','une hausse de 5 %','une hausse de 0,5 %','une hausse de 105 %'],1,`Multiplier par 1,05 = augmenter de 5 %.`],
+ ['Pour une loi normale, quelle proportion est dans [μ − 2σ ; μ + 2σ] ?',['68,3 %','95,4 %','99,7 %','50 %'],1,`±1σ : 68,3 % ; ±2σ : 95,4 % ; ±3σ : 99,7 %.`],
+ ['« Au moins 3 succès » pour X suivant B(n ; p) se calcule par…',['P(X = 3)','P(X ≤ 3)','1 − P(X ≤ 2)','1 − P(X ≤ 3)'],2,`P(X ≥ 3) = 1 − P(X ≤ 2).`]
+ ]
+},
+{
+ id:'E6', nom:'Conception et développement d’applications', court:'E6', info:'CCF pratique et oral · coef 4', hue:325,
+ cards:[
+ ['Épreuve','E6 : forme de l\'épreuve ?',`CCF pratique et orale, coefficient 4. Phase 1 : 30 min de préparation + 20 min d’entretien (analyser le besoin). Phase 2 : 1 h de préparation (réaliser seul) + 20 min (recette et explicitation).`],
+ ['Compétences','Les 3 compétences ?',`Concevoir et développer une solution · Maintenir (corrective, évolutive) · Gérer les données.`],
+ ['POO','Encapsulation, héritage, polymorphisme ?',`Encapsulation : attributs privés + propriétés. Héritage : relation « est un ». Polymorphisme : même méthode, comportements différents selon l’objet.`],
+ ['POO','Classe abstraite, interface ?',`Abstraite : non instanciable, impose des méthodes aux sous-classes. Interface : contrat de méthodes à implémenter.`],
+ ['POO','Composition ou agrégation ?',`Composition : les parties dépendent du tout. Agrégation : les parties vivent indépendamment.`],
+ ['POO','Héritage en C# : syntaxe ?',`class Voiture : Vehicule · constructeur : base(...) · héritage simple · upcasting automatique, downcasting explicite (tester avec is).`],
+ ['UML','Les trois diagrammes essentiels ?',`Cas d’utilisation (acteurs ; include = obligatoire, extend = optionnel) · Classes (+ public, − privé, # protégé) · Séquence (messages dans le temps).`],
+ ['Merise','Association (0,N)–(1,1) ?',`Clé étrangère placée du côté (1,1).`],
+ ['Merise','Association (x,N)–(x,N) ?',`Table d’association : clé = clés des entités + éventuelles propriétés.`],
+ ['Merise','Entité faible et spécialisation ?',`Entité faible : clé composée (clé de l’entité forte + identifiant relatif). Spécialisation : 3 traductions (tables par filles, table unique, table par entité).`],
+ ['Merise','Les formes normales ?',`1FN : valeurs atomiques. 2FN : pas de dépendance partielle. 3FN : pas de dépendance transitive.`],
+ ['SQL','Ordre logique d\'exécution d\'un SELECT ?',`FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. HAVING filtre les groupes.`],
+ ['SQL','INNER JOIN ou LEFT JOIN ?',`INNER : seulement les correspondances. LEFT : toute la table de gauche, NULL à droite s’il n’y a pas de correspondance.`],
+ ['SQL','NULL et « jamais » ?',`IS NULL, jamais = NULL. Pour « jamais », utiliser NOT EXISTS.`],
+ ['SQL','Procédure, trigger, curseur, transaction ?',`Procédure stockée (CALL) · Trigger (auto, NEW / OLD) · Curseur (ligne à ligne, plus lent) · Transaction (ACID, ROLLBACK).`],
+ ['Accès aux données','ADO.NET connecté ?',`Connection, Command, DataReader. ExecuteReader (lignes) / ExecuteScalar (une valeur) / ExecuteNonQuery (INSERT, UPDATE, DELETE).`],
+ ['Accès aux données','ADO.NET déconnecté, Entity Framework ?',`Déconnecté : DataAdapter + DataSet (Fill / Update). EF : DbContext, DbSet, LINQ (Where, OrderBy, Count), SaveChanges().`],
+ ['Accès aux données','PHP et base de données ?',`PDO + requêtes préparées ; password_hash ; htmlspecialchars à l’affichage.`],
+ ['MVC','Rôle de chaque partie ?',`Modèle : données + règles. Vue : affichage. Contrôleur : reçoit la requête, appelle le modèle, choisit la vue. Routeur : index.php?page=…`],
+ ['JavaScript','Outils JavaScript à connaître ?',`querySelector, addEventListener, fetch(url).then(r => r.json()), textContent (pas innerHTML avec une saisie). AJAX = échange avec le serveur sans recharger la page. Un contrôle côté client ne remplace jamais le côté serveur.`],
+ ['Sécurité','Sécurité d\'une application web ?',`Injection SQL → requêtes préparées · XSS → échapper · mots de passe hachés · valider côté serveur · secrets hors du dépôt (.gitignore).`],
+ ['Tests','Types de tests ?',`Unitaire, intégration, recette, non-régression. Valeurs limites. Arrange – Act – Assert.`],
+ ['Maintenance','Types de maintenance ? Corriger une anomalie ?',`Corrective (bogue), évolutive (nouveauté), adaptative, préventive. Méthode : reproduire → localiser → comprendre → test → corriger → non-régression → rapport.`],
+ ['Git','Commandes et travail en binôme ?',`clone, add, commit, branch, merge, pull, push, .gitignore. En binôme : pull avant de coder, chacun sa classe, commit à message clair. Modèle .gitignore « VisualStudio ».`],
+ ['Jour J','Phase 1 : ce qu\'on attend ?',`Reformuler, lister fonctions, données et contraintes, justifier ses choix, démarche chronométrée, tests, questions. Accepter l’ajustement proposé.`],
+ ['Jour J','Phase 2 : organisation de l\'heure ?',`Base (10 min) → cœur (25 min) → tests (10 min) → sauvegarde, commit, démonstration (8 min). Faire marcher le minimum d’abord. Apporter ses outils et une version de secours.`],
+ ['Jour J','Entretien d\'explicitation ?',`Pour chaque choix : le fait, la raison, la limite. Reconnaître ce qui n’est pas fini.`]
+ ],
+ qcm:[
+ ['Dans un MCD, une association (0,N)–(1,1) se traduit par…',['une table d\'association','une clé étrangère du côté (1,1)','deux tables fusionnées','une vue'],1,`La clé étrangère va dans la table du côté (1,1).`],
+ ['Quelle méthode ADO.NET renvoie une seule valeur (un COUNT par exemple) ?',['ExecuteReader','ExecuteScalar','ExecuteNonQuery','Fill'],1,`ExecuteScalar renvoie la première colonne de la première ligne.`],
+ ['Quelle est la meilleure protection contre l\'injection SQL en PHP ?',['addslashes','PDO et requêtes préparées','Un champ en lecture seule','Le JavaScript'],1,`Les requêtes préparées séparent les données du code SQL.`],
+ ['Dans une architecture MVC, qui choisit la vue à afficher ?',['Le modèle','Le contrôleur','La vue','La base de données'],1,`Le contrôleur reçoit la requête, appelle le modèle et choisit la vue.`],
+ ['Quelle clause filtre les groupes dans un SELECT ?',['WHERE','HAVING','ORDER BY','JOIN'],1,`WHERE filtre les lignes avant le groupement, HAVING filtre les groupes.`],
+ ['En C#, quelle syntaxe appelle le constructeur de la classe parente ?',['super(...)',': base(...)','parent::__construct()','this(...)'],1,`public Voiture(...) : base(marque, couleur).`],
+ ['Un client peut passer de « normal » à « abonné » dans un modèle objet. Quel problème pose l\'héritage ?',['Aucun','Un objet ne peut pas changer de classe en cours de vie','Les classes filles ne peuvent pas avoir d\'attributs','Il est interdit en C#'],1,`Il faut créer un nouvel objet du bon type ou utiliser un attribut « type de client ».`],
+ ['Quel est le bon réflexe avant de coder en binôme avec Git ?',['Faire un push','Faire un pull','Supprimer le dépôt','Changer de branche systématiquement'],1,`Pull d’abord : on récupère le travail du binôme pour éviter les conflits.`],
+ ['Quel type de maintenance corrige un bogue ?',['Évolutive','Corrective','Adaptative','Préventive'],1,`Corrective = bogue ; évolutive = nouvelle fonction ; adaptative = changement d’environnement.`]
+ ]
+}
+];
+
+/* ---------- état et stockage ---------- */
+const LS = 'sio-revision-v1';
+let S = { cards: {}, quiz: {}, days: [], newDay: { d: '', n: 0 } };
+function load() { try { const r = localStorage.getItem(LS); if (r) S = Object.assign(S, JSON.parse(r)); } catch (e) {} }
+function save() { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) {} }
+const z2 = n => String(n).padStart(2, '0');
+const fmt = d => d.getFullYear() + '-' + z2(d.getMonth() + 1) + '-' + z2(d.getDate());
+const today = () => fmt(new Date());
+function addDays(ds, n) { const [y, m, d] = ds.split('-').map(Number); const x = new Date(y, m - 1, d + n); return fmt(x); }
+const INT = [0, 1, 3, 7, 14, 30];
+const NEW_PER_DAY = 10, SESSION_MAX = 25;
+
+const ALL = [];
+DATA.forEach(e => e.cards.forEach((c, i) => ALL.push({ key: e.id + '-' + i, ep: e.id, topic: c[0], q: c[1], a: c[2] })));
+const EP = Object.fromEntries(DATA.map(e => [e.id, e]));
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function stat(key) { return S.cards[key] || null; }
+function newUsedToday() { return S.newDay && S.newDay.d === today() ? S.newDay.n : 0; }
+function dueList(scope) {
+  const t = today(); const pool = ALL.filter(c => scope === 'all' || c.ep === scope);
+  const rev = pool.filter(c => stat(c.key) && stat(c.key)[1] <= t).sort((a, b) => stat(a.key)[1].localeCompare(stat(b.key)[1]));
+  const fresh = shuffle(pool.filter(c => !stat(c.key))).slice(0, Math.max(0, NEW_PER_DAY - newUsedToday()));
+  return rev.concat(fresh).slice(0, SESSION_MAX);
+}
+function counts(scope) {
+  const pool = ALL.filter(c => scope === 'all' || c.ep === scope);
+  const mastered = pool.filter(c => stat(c.key) && stat(c.key)[0] >= 4).length;
+  const seen = pool.filter(c => stat(c.key)).length;
+  return { total: pool.length, mastered, seen, due: dueList(scope).length };
+}
+function streak() {
+  const days = new Set(S.days); let d = today(); if (!days.has(d)) d = addDays(d, -1); let n = 0;
+  while (days.has(d)) { n++; d = addDays(d, -1); } return n;
+}
+function markDay() { const t = today(); if (!S.days.includes(t)) { S.days.push(t); S.days = S.days.slice(-400); } }
+
+/* ---------- petits outils DOM ---------- */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in (attrs || {})) {
+    const v = attrs[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v; else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'style') el.setAttribute('style', v); else el.setAttribute(k, v === true ? '' : v);
+  }
+  kids.flat().forEach(c => { if (c == null || c === false) return; el.append(c.nodeType ? c : document.createTextNode(c)); });
+  return el;
+}
+const main = document.getElementById('main'), navEl = document.getElementById('nav');
+let view = 'accueil', cur = null, keyHandler = null;
+const VIEWS = [['accueil', 'Accueil'], ['cartes', 'Cartes'], ['qcm', 'QCM'], ['fiches', 'Fiches']];
+function go(v, opts) {
+  view = v; cur = null; keyHandler = null;
+  try { if (location.hash.slice(1) !== v) location.hash = v; } catch (e) {}
+  render(opts || {});
+}
+function renderNav() {
+  navEl.replaceChildren(...VIEWS.map(([id, label]) => h('button', { type: 'button', 'aria-current': view === id ? 'page' : null, onclick: () => go(id) }, label)));
+}
+function render(opts) {
+  renderNav(); window.scrollTo(0, 0);
+  if (view === 'accueil') renderHome();
+  else if (view === 'cartes') renderCards(opts);
+  else if (view === 'qcm') renderQuiz(opts);
+  else renderSheets(opts);
+}
+
+/* ---------- accueil ---------- */
+function renderHome() {
+  const c = counts('all'); const pct = Math.round(100 * c.mastered / c.total);
+  const today_ = h('section', { class: 'panel today', 'aria-label': 'Aujourd’hui' },
+    h('div', { class: 'go' },
+      h('div', null, h('div', { class: 'label' }, 'À réviser aujourd’hui'), h('div', { class: 'big' }, c.due + (c.due > 1 ? ' cartes' : ' carte'))),
+      h('button', { class: 'btn primary', type: 'button', disabled: c.due === 0, onclick: () => go('cartes', { scope: 'all', mode: 'due', start: true }) }, c.due ? 'Commencer la session' : 'Rien à réviser pour l’instant')),
+    h('div', null, h('div', { class: 'label' }, 'Maîtrisées'), h('div', { class: 'big' }, pct + ' %'), h('div', { class: 'meta' }, c.mastered + ' sur ' + c.total)),
+    h('div', null, h('div', { class: 'label' }, 'Déjà vues'), h('div', { class: 'big' }, String(c.seen)), h('div', { class: 'meta' }, 'sur ' + c.total + ' cartes')),
+    h('div', null, h('div', { class: 'label' }, 'Série'), h('div', { class: 'big' }, streak() + (streak() > 1 ? ' jours' : ' jour')), h('div', { class: 'meta' }, 'jours consécutifs')));
+  const rows = DATA.map(e => {
+    const k = counts(e.id); const q = (S.quiz[e.id] || []); const last = q[q.length - 1];
+    const best = q.reduce((m, x) => Math.max(m, Math.round(100 * x.s / x.n)), 0);
+    return h('article', { class: 'panel row', style: '--h:' + e.hue },
+      h('div', { class: 'name' }, h('span', { class: 'dot', style: 'margin-top:6px' }), h('div', null, h('b', null, e.court + ' · ' + e.nom), h('span', null, e.info))),
+      h('div', null,
+        h('div', { class: 'meta' }, h('span', null, k.mastered + '/' + k.total + ' maîtrisées'), h('span', null, k.due + ' à réviser'), h('span', null, last ? 'QCM : dernier ' + Math.round(100 * last.s / last.n) + ' %, meilleur ' + best + ' %' : 'QCM : pas encore fait')),
+        h('div', { class: 'bar', role: 'img', 'aria-label': Math.round(100 * k.mastered / k.total) + ' % maîtrisé' }, h('i', { style: 'width:' + Math.round(100 * k.mastered / k.total) + '%' }))),
+      h('div', { class: 'acts' },
+        h('button', { class: 'btn small', type: 'button', onclick: () => go('cartes', { scope: e.id, mode: k.due ? 'due' : 'all', start: true }) }, 'Cartes'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => go('qcm', { scope: e.id, start: true }) }, 'QCM'),
+        h('button', { class: 'btn small', type: 'button', onclick: () => go('fiches', { scope: e.id }) }, 'Fiche')));
+  });
+  const resetBox = h('span', null);
+  function resetUI(confirming) {
+    resetBox.replaceChildren(confirming
+      ? h('span', null, 'Effacer toute la progression ? ',
+          h('button', { class: 'btn small', type: 'button', onclick: () => { S = { cards: {}, quiz: {}, days: [], newDay: { d: '', n: 0 } }; save(); renderHome(); } }, 'Oui, effacer'), ' ',
+          h('button', { class: 'btn small', type: 'button', onclick: () => resetUI(false) }, 'Annuler'))
+      : h('button', { class: 'btn small', type: 'button', onclick: () => resetUI(true) }, 'Réinitialiser la progression'));
+  }
+  resetUI(false);
+  main.replaceChildren(today_, h('div', { class: 'rows' }, rows),
+    h('p', { class: 'note' }, 'E5, EF3 et EF4 sont des épreuves orales : leurs documents sont dans les dossiers du dépôt. Les cartes suivent un rythme de répétition espacée (1, 3, 7, 14 puis 30 jours) : une carte est « maîtrisée » quand tu l’as réussie 4 fois de suite.'),
+    h('div', { class: 'foot' }, h('span', { class: 'meta' }, 'Ta progression est enregistrée dans ce navigateur.'), resetBox));
+}
+
+/* ---------- cartes ---------- */
+function scopeSelect(value, onchange, id) {
+  const sel = h('select', { id, onchange: e => onchange(e.target.value) }, h('option', { value: 'all' }, 'Toutes les épreuves'), DATA.map(e => h('option', { value: e.id }, e.court + ' · ' + e.nom)));
+  sel.value = value; return sel;
+}
+function renderCards(opts) {
+  const st = { scope: opts.scope || 'all', mode: opts.mode || 'due' };
+  const box = h('div');
+  function setup() {
+    const c = counts(st.scope);
+    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Mode' },
+      h('button', { type: 'button', 'aria-pressed': st.mode === 'due' ? 'true' : 'false', onclick: () => { st.mode = 'due'; setup(); } }, 'À réviser (' + c.due + ')'),
+      h('button', { type: 'button', 'aria-pressed': st.mode === 'all' ? 'true' : 'false', onclick: () => { st.mode = 'all'; setup(); } }, 'Tout parcourir'));
+    const n = st.mode === 'due' ? c.due : Math.min(c.total, SESSION_MAX);
+    box.replaceChildren(h('section', { class: 'panel setup' },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'sc' }, 'Matière'), scopeSelect(st.scope, v => { st.scope = v; setup(); }, 'sc')),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Mode'), seg),
+      h('button', { class: 'btn primary', type: 'button', disabled: n === 0, onclick: () => session(st) }, n ? 'Commencer (' + n + ' cartes)' : 'Aucune carte à réviser')),
+      h('p', { class: 'note' }, st.mode === 'due' ? 'Cartes dont la date de rappel est arrivée, plus jusqu’à ' + NEW_PER_DAY + ' nouvelles cartes par jour.' : 'Un tirage de ' + SESSION_MAX + ' cartes au hasard, sans effet sur les dates de rappel des cartes déjà vues.'));
+  }
+  if (opts.start) { const n = st.mode === 'due' ? counts(st.scope).due : 1; if (n) { main.replaceChildren(box); return session(st); } }
+  main.replaceChildren(box); setup();
+  function session(s) {
+    const queue = s.mode === 'due' ? dueList(s.scope) : shuffle(ALL.filter(c => s.scope === 'all' || c.ep === s.scope)).slice(0, SESSION_MAX);
+    const total = queue.length; let idx = 0, shown = false, ok = 0, ko = 0; const retry = new Set(); const missed = [];
+    function show() {
+      shown = false;
+      if (!queue.length) return finish();
+      const c = queue[0]; const e = EP[c.ep]; const done = total - queue.length + (retry.size ? 0 : 0);
+      const pr = h('div', { class: 'prog' }, h('span', { class: 'meta' }, Math.min(ok + ko, total) + ' / ' + total), h('div', { class: 'bar', style: '--h:' + e.hue }, h('i', { style: 'width:' + Math.round(100 * (total - queue.length) / total) + '%' })),
+        h('button', { class: 'btn small', type: 'button', onclick: () => go('cartes', { scope: s.scope, mode: s.mode }) }, 'Arrêter'));
+      const ansBox = h('div', { class: 'ans', hidden: true }, c.a);
+      const flip = h('button', { class: 'btn primary', type: 'button', onclick: reveal }, 'Voir la réponse');
+      const rate = h('div', { class: 'push', hidden: true },
+        h('button', { class: 'btn ko', type: 'button', onclick: () => rateCard(false) }, 'À revoir'),
+        h('button', { class: 'btn ok', type: 'button', onclick: () => rateCard(true) }, 'Je savais'));
+      const push = h('div', { class: 'push' }, flip);
+      function reveal() { shown = true; ansBox.hidden = false; rate.hidden = false; push.hidden = true; rate.querySelector('.ok').focus(); }
+      keyHandler = ev => {
+        if (ev.target.closest && ev.target.closest('select,input')) return;
+        if (!shown && (ev.key === ' ' || ev.key === 'Enter')) { ev.preventDefault(); reveal(); }
+        else if (shown && (ev.key === '1' || ev.key === 'ArrowLeft')) rateCard(false);
+        else if (shown && (ev.key === '2' || ev.key === 'ArrowRight')) rateCard(true);
+      };
+      main.replaceChildren(pr, h('article', { class: 'panel card', style: '--h:' + e.hue },
+        h('div', { class: 'tags' }, h('span', { class: 'chip' }, e.court), h('span', { class: 'label' }, c.topic)),
+        h('div', { class: 'q' }, c.q), ansBox, push, rate),
+        h('p', { class: 'kb' }, 'Clavier : Espace pour retourner · 1 ou ← à revoir · 2 ou → je savais'));
+      flip.focus();
+    }
+    function rateCard(good) {
+      const c = queue.shift(); const old = stat(c.key); const t = today();
+      if (s.mode === 'due') {
+        if (!old) { S.newDay = { d: t, n: newUsedToday() + 1 }; }
+        if (!retry.has(c.key)) {
+          const box = good ? Math.min(5, (old ? old[0] : 0) + 1) : 1;
+          S.cards[c.key] = [box, addDays(t, INT[box])];
+        }
+        markDay();
+      }
+      if (good) { if (!retry.has(c.key)) ok++; } else { ko++; missed.push(c); if (!retry.has(c.key)) { retry.add(c.key); queue.push(c); } }
+      if (!good && retry.has(c.key) && queue[queue.length - 1] !== c) {}
+      save(); show();
+    }
+    function finish() {
+      keyHandler = null;
+      const bad = missed.length;
+      main.replaceChildren(h('section', { class: 'panel end' },
+        h('div', { class: 'label' }, 'Session terminée'),
+        h('div', { class: 'score' }, ok + ' / ' + total),
+        h('p', { style: 'margin:0' }, bad ? bad + ' carte' + (bad > 1 ? 's' : '') + ' à retravailler : elle' + (bad > 1 ? 's reviennent' : ' revient') + ' demain.' : 'Tout est bon du premier coup.'),
+        bad ? h('div', null, h('div', { class: 'label' }, 'À revoir'), missed.filter((c, i) => missed.indexOf(c) === i).map(c => h('div', { class: 'miss' }, h('p', null, h('b', null, c.q)), h('p', { style: 'white-space:pre-line;margin:0' }, c.a)))) : null,
+        h('div', { class: 'acts', style: 'justify-content:flex-start' },
+          h('button', { class: 'btn primary', type: 'button', onclick: () => go('cartes', { scope: s.scope, mode: s.mode }) }, 'Nouvelle session'),
+          h('button', { class: 'btn', type: 'button', onclick: () => go('accueil') }, 'Retour à l’accueil'))));
+    }
+    show();
+  }
+}
+
+/* ---------- QCM ---------- */
+function renderQuiz(opts) {
+  const st = { scope: opts.scope || 'all', n: 10 }; const box = h('div');
+  function setup() {
+    const pool = DATA.filter(e => st.scope === 'all' || e.id === st.scope).reduce((a, e) => a + e.qcm.length, 0);
+    const sizes = [5, 10, 20].filter(x => x <= pool); if (!sizes.length) sizes.push(pool); if (!sizes.includes(st.n)) st.n = sizes[sizes.length > 1 ? 1 : 0];
+    box.replaceChildren(h('section', { class: 'panel setup' },
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'sc2' }, 'Matière'), scopeSelect(st.scope, v => { st.scope = v; setup(); }, 'sc2')),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Questions'), h('div', { class: 'seg', role: 'group' }, sizes.map(x => h('button', { type: 'button', 'aria-pressed': st.n === x ? 'true' : 'false', onclick: () => { st.n = x; setup(); } }, String(x))))),
+      h('button', { class: 'btn primary', type: 'button', onclick: () => quiz(st) }, 'Lancer le QCM')),
+      h('p', { class: 'note' }, pool + ' questions disponibles. Les réponses sont mélangées à chaque fois.'));
+  }
+  main.replaceChildren(box);
+  if (opts.start) quiz(st); else setup();
+  function quiz(s) {
+    const pool = DATA.filter(e => s.scope === 'all' || e.id === s.scope).flatMap(e => e.qcm.map(q => ({ ep: e.id, q: q[0], opts: q[1], ans: q[2], ex: q[3] })));
+    const qs = shuffle(pool).slice(0, Math.min(s.n, pool.length)); let i = 0, score = 0; const missed = [];
+    function ask() {
+      const item = qs[i]; const e = EP[item.ep];
+      const order = shuffle(item.opts.map((o, k) => ({ o, ok: k === item.ans })));
+      const fb = h('div', { hidden: true });
+      const btns = order.map((x, k) => h('button', { class: 'opt', type: 'button', onclick: () => pick(k) }, h('span', { class: 'k' }, 'ABCD'[k]), h('span', null, x.o)));
+      function pick(k) {
+        btns.forEach((b, j) => { b.disabled = true; if (order[j].ok) b.classList.add('right'); });
+        const good = order[k].ok; if (good) score++; else { btns[k].classList.add('wrong'); missed.push(item); }
+        fb.hidden = false; fb.replaceChildren(h('p', { class: 'expl', style: 'margin:0' }, (good ? 'Exact. ' : 'Pas tout à fait. ') + item.ex),
+          h('div', { class: 'push', style: 'margin-top:12px;display:flex' }, h('button', { class: 'btn primary', type: 'button', id: 'nx', onclick: () => { i++; i < qs.length ? ask() : end(); } }, i + 1 < qs.length ? 'Question suivante' : 'Voir mon résultat')));
+        const nx = fb.querySelector('#nx'); if (nx) nx.focus();
+      }
+      keyHandler = ev => { const k = 'abcd'.indexOf(ev.key.toLowerCase()); if (k > -1 && k < btns.length && !btns[k].disabled && ev.key.length === 1 && !(ev.target.closest && ev.target.closest('select,input'))) pick(k); else if (ev.key === 'Enter') { const nx = fb.querySelector('#nx'); if (nx) nx.click(); } };
+      main.replaceChildren(
+        h('div', { class: 'prog' }, h('span', { class: 'meta' }, (i + 1) + ' / ' + qs.length), h('div', { class: 'bar', style: '--h:' + e.hue }, h('i', { style: 'width:' + Math.round(100 * i / qs.length) + '%' })), h('button', { class: 'btn small', type: 'button', onclick: () => go('qcm', { scope: s.scope }) }, 'Arrêter')),
+        h('article', { class: 'panel card', style: '--h:' + e.hue }, h('div', { class: 'tags' }, h('span', { class: 'chip' }, e.court), h('span', { class: 'label' }, 'Question ' + (i + 1))), h('div', { class: 'q' }, item.q), h('div', { class: 'opts' }, btns), fb),
+        h('p', { class: 'kb' }, 'Clavier : touches A, B, C, D pour répondre, Entrée pour continuer'));
+    }
+    function end() {
+      keyHandler = null; markDay();
+      const byEp = {}; qs.forEach(q => { byEp[q.ep] = byEp[q.ep] || { s: 0, n: 0 }; byEp[q.ep].n++; });
+      qs.forEach(q => { if (!missed.includes(q)) byEp[q.ep].s++; });
+      Object.entries(byEp).forEach(([id, r]) => { S.quiz[id] = (S.quiz[id] || []).concat([{ d: today(), s: r.s, n: r.n }]).slice(-10); });
+      save();
+      const pct = Math.round(100 * score / qs.length);
+      main.replaceChildren(h('section', { class: 'panel end' },
+        h('div', { class: 'label' }, 'Résultat'), h('div', { class: 'score' }, score + ' / ' + qs.length),
+        h('p', { style: 'margin:0' }, pct >= 80 ? 'Solide : ' + pct + ' % de bonnes réponses.' : pct >= 50 ? pct + ' % : la base est là, repasse sur les erreurs ci-dessous.' : pct + ' % : relis la fiche de la matière puis recommence.'),
+        missed.length ? h('div', null, h('div', { class: 'label' }, 'Tes erreurs'), missed.map(m => h('div', { class: 'miss' }, h('p', null, h('b', null, m.q)), h('p', { style: 'margin:0' }, 'Bonne réponse : ' + m.opts[m.ans]), h('p', { class: 'meta', style: 'margin:4px 0 0;font-family:var(--fb)' }, m.ex)))) : null,
+        h('div', { class: 'acts', style: 'justify-content:flex-start' },
+          h('button', { class: 'btn primary', type: 'button', onclick: () => go('qcm', { scope: s.scope, start: true }) }, 'Refaire un QCM'),
+          h('button', { class: 'btn', type: 'button', onclick: () => go('fiches', { scope: s.scope === 'all' ? 'E1' : s.scope }) }, 'Ouvrir la fiche'),
+          h('button', { class: 'btn', type: 'button', onclick: () => go('accueil') }, 'Accueil'))));
+    }
+    ask();
+  }
+}
+
+/* ---------- fiches ---------- */
+function renderSheets(opts) {
+  let scope = opts.scope && opts.scope !== 'all' ? opts.scope : 'E1', query = '';
+  const list = h('div'); const search = h('input', { type: 'search', id: 'sq', placeholder: 'Chercher dans toutes les fiches', 'aria-label': 'Chercher dans les fiches', oninput: e => { query = e.target.value.trim(); draw(); } });
+  const pills = h('div', { class: 'pills', role: 'group', 'aria-label': 'Matière' });
+  function mk(text, q) {
+    if (!q) return text; const out = []; const low = text.toLowerCase(), ql = q.toLowerCase(); let p = 0, i;
+    while ((i = low.indexOf(ql, p)) > -1) { out.push(text.slice(p, i)); out.push(h('mark', { class: 'mark' }, text.slice(i, i + q.length))); p = i + q.length; }
+    out.push(text.slice(p)); return out;
+  }
+  function draw() {
+    pills.replaceChildren(...DATA.map(e => h('button', { class: 'pill', style: '--h:' + e.hue, type: 'button', 'aria-pressed': !query && scope === e.id ? 'true' : 'false', onclick: () => { scope = e.id; query = ''; search.value = ''; draw(); } }, e.court)));
+    const src = query ? ALL.filter(c => (c.q + ' ' + c.a + ' ' + c.topic).toLowerCase().includes(query.toLowerCase())) : ALL.filter(c => c.ep === scope);
+    const e = EP[scope];
+    const head = query ? h('p', { class: 'note', style: 'margin:14px 0 0' }, src.length + ' résultat' + (src.length > 1 ? 's' : '') + ' pour « ' + query + ' »') : h('div', { style: 'margin-top:18px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between' },
+      h('div', null, h('h2', { style: 'font-size:20px' }, e.court + ' · ' + e.nom), h('div', { class: 'meta' }, e.info + ' · ' + src.length + ' fiches')),
+      h('div', { class: 'acts' }, h('button', { class: 'btn small', type: 'button', onclick: () => go('cartes', { scope, mode: 'all', start: true }) }, 'Réviser en cartes'), h('button', { class: 'btn small', type: 'button', onclick: () => go('qcm', { scope, start: true }) }, 'QCM')));
+    const groups = []; src.forEach(c => { const key = query ? c.ep + ' · ' + c.topic : c.topic; let g = groups.find(x => x.k === key); if (!g) { g = { k: key, ep: c.ep, items: [] }; groups.push(g); } g.items.push(c); });
+    list.replaceChildren(head, ...groups.map(g => h('section', { class: 'topic', style: '--h:' + EP[g.ep].hue }, h('h3', null, h('span', { class: 'dot' }), g.k), h('dl', { class: 'fl', style: 'margin:0' }, g.items.map(c => h('div', null, h('dt', null, mk(c.q, query)), h('dd', null, mk(c.a, query)))))))
+      , src.length ? null : h('p', { class: 'note' }, 'Aucune fiche ne correspond.'));
+  }
+  main.replaceChildren(h('div', { class: 'panel setup' }, h('div', { class: 'field' }, h('label', { class: 'label', for: 'sq' }, 'Recherche'), search), h('div', { class: 'field', style: 'flex:1;min-width:240px' }, h('span', { class: 'label' }, 'Matière'), pills)), list);
+  draw();
+}
+
+/* ---------- démarrage ---------- */
+document.addEventListener('keydown', ev => { if (keyHandler && !ev.ctrlKey && !ev.metaKey && !ev.altKey) keyHandler(ev); });
+function fromHash() { const v = (location.hash || '').slice(1); return VIEWS.some(x => x[0] === v) ? v : 'accueil'; }
+window.addEventListener('hashchange', () => { const v = fromHash(); if (v !== view) { view = v; cur = null; keyHandler = null; render({}); } });
+load(); view = fromHash(); render({});
+
+</script>
+</html>
