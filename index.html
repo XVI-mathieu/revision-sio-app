@@ -1,5 +1,7 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Révision BTS SIO</title>
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Révision BTS SIO</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#2d49d6">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="claude:search" content="Application de révision pour le BTS SIO option SLAM : cartes mémoire à répétition espacée, QCM corrigés et fiches de synthèse pour chaque épreuve (culture générale, anglais, maths, CEJM, cybersécurité, mathématiques approfondies, développement). La progression est gardée dans le navigateur. Ressemble à une appli de flashcards type Anki.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 <style>
@@ -26,7 +28,9 @@
 body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--fb);padding-block:0;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:880px;margin:0 auto;padding-block:18px 56px}
 h1,h2,h3{font-family:var(--fd);margin:0;text-wrap:balance;letter-spacing:-.01em}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+.kb.touch{display:none}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px;padding-bottom:14px}
 .brand{font:700 20px/1 var(--fd);display:flex;align-items:baseline;gap:8px}
@@ -105,14 +109,40 @@ select,input[type=search]{font:inherit;color:var(--ink);background:var(--surface
 .mark{background:var(--warn-bg);color:inherit;border-radius:3px;padding:0 2px}
 .foot{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
 @media (max-width:720px){
+  html{scroll-padding-bottom:110px}
+  .wrap{padding-block:14px calc(92px + env(safe-area-inset-bottom,0px))}
+  .top{padding-bottom:10px}
+  .brand{font-size:18px}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;border-radius:16px 16px 0 0;border-width:1px 0 0;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));gap:4px;box-shadow:0 -6px 24px rgba(18,26,43,.10)}
+  nav button{flex:1;min-height:52px;padding:6px 4px;font-size:14px;border-radius:12px}
   .today{grid-template-columns:1fr 1fr}
   .today .go{grid-column:1/-1}
   .today>div:last-child{grid-column:1/-1}
+  .today .big{font-size:30px}
   .row{grid-template-columns:1fr}
   .acts{justify-content:flex-start}
+  .row .acts{display:grid;grid-template-columns:repeat(3,1fr)}
+  .row .acts .btn{min-height:44px}
+  .btn{min-height:44px;padding:10px 14px}
+  .btn.small{min-height:44px;padding:8px 12px;font-size:14px}
+  .setup{padding:14px;gap:14px}
+  .setup .field,.setup .btn{width:100%}
+  select,input[type=search]{font-size:16px;min-height:46px;min-width:0;width:100%}
+  .seg button{flex:1;min-height:44px;padding:8px}
+  .pill{min-height:40px;padding:8px 14px}
+  .card{padding:18px 16px;min-height:0;gap:14px}
+  .ans{font-size:16px;padding:12px 14px}
+  .card .push .btn{min-height:54px;font-size:16px;min-width:0}
+  .opt{padding:14px;font-size:16px;min-height:52px;align-items:center}
+  .end{padding:22px 16px}
+  .prog .btn.small{min-height:40px}
   .fl>div{grid-template-columns:1fr}
-  nav button{padding:7px 10px}
+  .foot .btn{min-height:44px}
+  .kb.touch{display:block}
+  .kb.kbd{display:none}
 }
+@media (hover:none){.kb.touch{display:block}.kb.kbd{display:none}}
+@media (max-width:380px){.today .big{font-size:26px}.brand small{display:none}}
 @media (prefers-reduced-motion:no-preference){.bar i{transition:width .4s ease}}
 </style>
 <div class="wrap">
@@ -601,7 +631,12 @@ function renderCards(opts) {
       main.replaceChildren(pr, h('article', { class: 'panel card', style: '--h:' + e.hue },
         h('div', { class: 'tags' }, h('span', { class: 'chip' }, e.court), h('span', { class: 'label' }, c.topic)),
         h('div', { class: 'q' }, c.q), ansBox, push, rate),
-        h('p', { class: 'kb' }, 'Clavier : Espace pour retourner · 1 ou ← à revoir · 2 ou → je savais'));
+        h('p', { class: 'kb kbd' }, 'Clavier : Espace pour retourner · 1 ou ← à revoir · 2 ou → je savais'),
+        h('p', { class: 'kb touch' }, 'Touche la carte pour voir la réponse · glisse vers la droite : je savais · vers la gauche : à revoir'));
+      const art = main.querySelector('.card'); let sx = 0, sy = 0;
+      art.addEventListener('touchstart', ev => { const t = ev.changedTouches[0]; sx = t.clientX; sy = t.clientY; }, { passive: true });
+      art.addEventListener('touchend', ev => { const t = ev.changedTouches[0]; const dx = t.clientX - sx, dy = t.clientY - sy; if (shown && Math.abs(dx) > 80 && Math.abs(dy) < 60) rateCard(dx > 0); }, { passive: true });
+      art.addEventListener('click', ev => { if (!shown && !ev.target.closest('button')) reveal(); });
       flip.focus();
     }
     function rateCard(good) {
@@ -667,7 +702,7 @@ function renderQuiz(opts) {
       main.replaceChildren(
         h('div', { class: 'prog' }, h('span', { class: 'meta' }, (i + 1) + ' / ' + qs.length), h('div', { class: 'bar', style: '--h:' + e.hue }, h('i', { style: 'width:' + Math.round(100 * i / qs.length) + '%' })), h('button', { class: 'btn small', type: 'button', onclick: () => go('qcm', { scope: s.scope }) }, 'Arrêter')),
         h('article', { class: 'panel card', style: '--h:' + e.hue }, h('div', { class: 'tags' }, h('span', { class: 'chip' }, e.court), h('span', { class: 'label' }, 'Question ' + (i + 1))), h('div', { class: 'q' }, item.q), h('div', { class: 'opts' }, btns), fb),
-        h('p', { class: 'kb' }, 'Clavier : touches A, B, C, D pour répondre, Entrée pour continuer'));
+        h('p', { class: 'kb kbd' }, 'Clavier : touches A, B, C, D pour répondre, Entrée pour continuer'));
     }
     function end() {
       keyHandler = null; markDay();
@@ -692,7 +727,7 @@ function renderQuiz(opts) {
 /* ---------- fiches ---------- */
 function renderSheets(opts) {
   let scope = opts.scope && opts.scope !== 'all' ? opts.scope : 'E1', query = '';
-  const list = h('div'); const search = h('input', { type: 'search', id: 'sq', placeholder: 'Chercher dans toutes les fiches', 'aria-label': 'Chercher dans les fiches', oninput: e => { query = e.target.value.trim(); draw(); } });
+  const list = h('div'); const search = h('input', { type: 'search', id: 'sq', placeholder: 'Chercher une notion', 'aria-label': 'Chercher dans les fiches', oninput: e => { query = e.target.value.trim(); draw(); } });
   const pills = h('div', { class: 'pills', role: 'group', 'aria-label': 'Matière' });
   function mk(text, q) {
     if (!q) return text; const out = []; const low = text.toLowerCase(), ql = q.toLowerCase(); let p = 0, i;
